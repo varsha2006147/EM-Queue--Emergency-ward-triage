@@ -1,4 +1,3 @@
-# src/priority_queue.py
 import heapq
 from typing import Dict, List, Tuple
 from .models import Patient
@@ -10,13 +9,12 @@ class PatientPriorityQueue:
 
     Priority is based on:
       - severity weight (higher severity → higher base priority)
-      - aging: more waiting time (minutes) → higher priority
+      - aging: more waiting time (minutes) → higher priority (optional)
     """
 
-    def __init__(self):
+    def __init__(self, enable_aging: bool = True):
         # internal heap stores tuples: (-priority, arrived_at, patient_id)
         self._heap: List[Tuple[float, int, int]] = []
-        # set of patient IDs currently in the queue
         self._ids_in_queue: set[int] = set()
 
         # Tunable weights
@@ -29,9 +27,19 @@ class PatientPriorityQueue:
         }
         self.aging_coef = 0.5  # points per minute of waiting
 
+        # toggle for aging (True = aging applied)
+        self.enable_aging = enable_aging
+
+    def set_aging(self, enabled: bool) -> None:
+        """Enable/disable aging for future priority computations."""
+        self.enable_aging = bool(enabled)
+
     def _compute_priority(self, patient: Patient, current_time: int) -> float:
         base = self.severity_weights.get(patient.severity, 0)
-        waited = max(0, current_time - patient.arrived_at)
+        if not self.enable_aging:
+            waited = 0
+        else:
+            waited = max(0, current_time - patient.arrived_at)
         return base + self.aging_coef * waited
 
     def rebuild(self, patients: Dict[int, Patient], current_time: int) -> None:
@@ -80,14 +88,12 @@ class PatientPriorityQueue:
         """
         Return a list of patients in priority order (for debugging / UI).
         """
-        # Recompute priorities (read-only) without changing heap
         entries: List[Tuple[float, int, int]] = []
         for p in patients.values():
             if p.status == "QUEUED":
                 prio = self._compute_priority(p, current_time)
                 entries.append((prio, p.arrived_at, p.id))
 
-        # Sort by priority desc, then earlier arrival
         entries.sort(key=lambda x: (-x[0], x[1]))
 
         result = []
