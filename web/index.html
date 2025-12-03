@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <title>EM-Queue — Live Simulator</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app">
+    <header class="header">
+      <div class="left">
+        <div class="logo">EM-Queue</div>
+        <div class="tag">Emergency Department Simulator — Add patients, assign doctors, track queue & SLA</div>
+      </div>
+      <div class="right">
+        <div id="status" class="status stopped">Stopped</div>
+        <div class="controls">
+          <button id="btn-start" class="btn primary">Start</button>
+          <button id="btn-pause" class="btn outline">Pause</button>
+          <button id="btn-reset" class="btn ghost">Reset</button>
+        </div>
+      </div>
+    </header>
+
+    <main class="layout">
+      <aside class="panel config">
+        <h2>Add patient</h2>
+        <label>Name
+          <input id="input-name" type="text" placeholder="John Doe">
+        </label>
+        <label>Triage (1 critical → 5 non-urgent)
+          <select id="input-triage">
+            <option value="1">1 — Critical</option>
+            <option value="2">2 — High</option>
+            <option value="3">3 — Medium</option>
+            <option value="4">4 — Low</option>
+            <option value="5">5 — Non-urgent</option>
+          </select>
+        </label>
+        <label>Estimated treatment (min)
+          <input id="input-est" type="number" min="1" value="30">
+        </label>
+        <div class="row">
+          <button id="btn-add" class="btn primary">Add Patient</button>
+          <button id="btn-random" class="btn outline">Random</button>
+        </div>
+
+        <hr/>
+
+        <h3>Quick controls</h3>
+        <div class="row">
+          <button id="btn-assign" class="btn">Assign Next</button>
+          <button id="btn-tick" class="btn ghost">Tick +1</button>
+          <button id="btn-seed" class="btn ghost">Seed 5</button>
+        </div>
+
+        <hr/>
+        <h3>Export</h3>
+        <div class="row">
+          <button id="btn-json" class="btn">Download JSON</button>
+          <button id="btn-csv" class="btn outline">Download CSV</button>
+        </div>
+
+        <div id="msg" class="muted small"></div>
+      </aside>
+
+      <section class="panel mainpanel">
+        <div class="metrics">
+          <div class="metric">
+            <div class="label">Avg wait</div>
+            <div id="m-avg" class="value">—</div>
+          </div>
+          <div class="metric">
+            <div class="label">Max wait</div>
+            <div id="m-max" class="value">—</div>
+          </div>
+          <div class="metric">
+            <div class="label">Served</div>
+            <div id="m-served" class="value">0</div>
+          </div>
+        </div>
+
+        <div class="content-row">
+          <div class="card queuecard">
+            <h3>Waiting queue</h3>
+            <div id="queue-list" class="list"></div>
+          </div>
+
+          <div class="card rescard">
+            <h3>Doctors & Beds</h3>
+            <div id="doctors" class="resource-grid"></div>
+            <div id="beds" class="resource-grid"></div>
+          </div>
+        </div>
+
+        <div class="card logcard">
+          <h3>Event log</h3>
+          <div id="event-log" class="log"></div>
+        </div>
+      </section>
+
+      <aside class="panel rightpanel">
+        <h3>Patients</h3>
+        <div id="patient-list" class="plist"></div>
+
+        <h3 style="margin-top:12px">Config quick-edit</h3>
+        <label>Doctors
+          <input id="cfg-doctors" type="number" min="1" value="4">
+        </label>
+        <label>Beds
+          <input id="cfg-beds" type="number" min="1" value="6">
+        </label>
+        <div class="row">
+          <button id="apply-res" class="btn">Apply</button>
+        </div>
+      </aside>
+    </main>
+
+    <footer class="footer">
+      EM-Queue • version 1.0 • README
+    </footer>
+  </div>
+
+  <script src="main.js"></script>
+</body>
+</html>
