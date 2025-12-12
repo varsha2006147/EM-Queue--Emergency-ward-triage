@@ -1,127 +1,287 @@
 <!doctype html>
 <html lang="en">
+
 <head>
-  <meta charset="utf-8"/>
-  <meta name="viewport" content="width=device-width,initial-scale=1"/>
-  <title>EM-Queue — Live Simulator</title>
-  <link rel="stylesheet" href="styles.css">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>EM-Queue — Emergency Triage Simulator</title>
+  <link rel="icon" href="assets/favicon.ico" />
+  <link rel="stylesheet" href="styles.css" />
 </head>
+
 <body>
-  <div class="app">
-    <header class="header">
-      <div class="left">
-        <div class="logo">EM-Queue</div>
-        <div class="tag">Emergency Department Simulator — Add patients, assign doctors, track queue & SLA</div>
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo">EQ</div>
+      <div class="brand-text">
+        <div class="product">EM-Queue</div>
+        <div class="sub">Emergency Triage System</div>
       </div>
-      <div class="right">
-        <div id="status" class="status stopped">Stopped</div>
-        <div class="controls">
-          <button id="btn-start" class="btn primary">Start</button>
-          <button id="btn-pause" class="btn outline">Pause</button>
-          <button id="btn-reset" class="btn ghost">Reset</button>
+    </div>
+    <nav class="top-actions">
+      <button class="btn btn-ghost" id="docsBtn">Docs</button>
+      <button class="btn btn-ghost" id="contactBtn">Contact</button>
+    </nav>
+  </header>
+
+  <!-- HERO (16:9) -->
+  <section class="hero" role="banner" aria-label="EM-Queue hero">
+    <!-- background image + color overlay -->
+    <div class="hero-bg" aria-hidden="true"></div>
+
+    <div class="hero-content">
+      <div class="hero-left">
+        <div class="eyebrow">Emergency Triage & Simulation</div>
+        <h1 class="hero-title">EM-Queue — Emergency Ward Triage & Bed Management Simulator</h1>
+        <p class="hero-sub">Real-time prioritization, scheduling, and emergency response simulation for hospitals.</p>
+
+        <div class="cta-row">
+          <button class="btn btn-primary" id="enterBtn">Enter Dashboard</button>
+          <button class="btn btn-outline" id="registerBtn">Register Hospital</button>
+        </div>
+
+        <!-- EKG pulse -->
+        <div class="ekg-wrap" aria-hidden="true" title="heartbeat animation">
+          <svg class="ekg" viewBox="0 0 1200 120" preserveAspectRatio="none">
+            <defs>
+              <linearGradient id="ekgGrad" x1="0" x2="1">
+                <stop offset="0%" stop-color="#ffffff" stop-opacity="0.95" />
+                <stop offset="60%" stop-color="#ffffff" stop-opacity="0.7" />
+                <stop offset="100%" stop-color="#ffffff" stop-opacity="0.4" />
+              </linearGradient>
+              <filter id="glow">
+                <feGaussianBlur stdDeviation="6" result="coloredBlur" />
+                <feMerge>
+                  <feMergeNode in="coloredBlur" />
+                  <feMergeNode in="SourceGraphic" />
+                </feMerge>
+              </filter>
+            </defs>
+
+            <!-- long baseline -->
+            <path class="ekg-path baseline"
+              d="M0 60 L180 60 L220 60 L240 60 L260 60 L420 60 L460 60 L720 60 L960 60 L1200 60"
+              stroke="rgba(255,255,255,0.12)" stroke-width="2" fill="none" />
+
+            <!-- animated heartbeat -->
+            <path class="ekg-path pulse"
+              d="M0 60 L160 60 L180 60 L200 22 L220 102 L240 46 L260 60 L380 60 L400 60 L420 36 L440 92 L460 60 L720 60 L960 60 L1200 60"
+              stroke="url(#ekgGrad)" stroke-width="3.5" fill="none" filter="url(#glow)" />
+          </svg>
         </div>
       </div>
-    </header>
 
-    <main class="layout">
-      <aside class="panel config">
-        <h2>Add patient</h2>
-        <label>Name
-          <input id="input-name" type="text" placeholder="John Doe">
-        </label>
-        <label>Triage (1 critical → 5 non-urgent)
-          <select id="input-triage">
-            <option value="1">1 — Critical</option>
-            <option value="2">2 — High</option>
-            <option value="3">3 — Medium</option>
-            <option value="4">4 — Low</option>
-            <option value="5">5 — Non-urgent</option>
-          </select>
-        </label>
-        <label>Estimated treatment (min)
-          <input id="input-est" type="number" min="1" value="30">
-        </label>
-        <div class="row">
-          <button id="btn-add" class="btn primary">Add Patient</button>
-          <button id="btn-random" class="btn outline">Random</button>
-        </div>
-
-        <hr/>
-
-        <h3>Quick controls</h3>
-        <div class="row">
-          <button id="btn-assign" class="btn">Assign Next</button>
-          <button id="btn-tick" class="btn ghost">Tick +1</button>
-          <button id="btn-seed" class="btn ghost">Seed 5</button>
-        </div>
-
-        <hr/>
-        <h3>Export</h3>
-        <div class="row">
-          <button id="btn-json" class="btn">Download JSON</button>
-          <button id="btn-csv" class="btn outline">Download CSV</button>
-        </div>
-
-        <div id="msg" class="muted small"></div>
-      </aside>
-
-      <section class="panel mainpanel">
-        <div class="metrics">
-          <div class="metric">
-            <div class="label">Avg wait</div>
-            <div id="m-avg" class="value">—</div>
-          </div>
-          <div class="metric">
-            <div class="label">Max wait</div>
-            <div id="m-max" class="value">—</div>
-          </div>
-          <div class="metric">
-            <div class="label">Served</div>
-            <div id="m-served" class="value">0</div>
-          </div>
-        </div>
-
-        <div class="content-row">
-          <div class="card queuecard">
-            <h3>Waiting queue</h3>
-            <div id="queue-list" class="list"></div>
+      <aside class="hero-right" aria-hidden="true">
+        <div class="glass-card">
+          <div class="status-row">
+            <div class="dot online" aria-hidden="true"></div>
+            <div>
+              <div class="kicker">System status</div>
+              <div class="big">Operational</div>
+            </div>
           </div>
 
-          <div class="card rescard">
-            <h3>Doctors & Beds</h3>
-            <div id="doctors" class="resource-grid"></div>
-            <div id="beds" class="resource-grid"></div>
+          <div class="metrics">
+            <div class="metric">
+              <div class="m-label">Avg Wait</div>
+              <div class="m-value">4m 12s</div>
+            </div>
+            <div class="metric">
+              <div class="m-label">Utilization</div>
+              <div class="m-value">72%</div>
+            </div>
+            <div class="metric">
+              <div class="m-label">Throughput</div>
+              <div class="m-value">18/hr</div>
+            </div>
+            <div class="metric">
+              <div class="m-label">Open Beds</div>
+              <div class="m-value">6</div>
+            </div>
           </div>
-        </div>
 
-        <div class="card logcard">
-          <h3>Event log</h3>
-          <div id="event-log" class="log"></div>
-        </div>
-      </section>
-
-      <aside class="panel rightpanel">
-        <h3>Patients</h3>
-        <div id="patient-list" class="plist"></div>
-
-        <h3 style="margin-top:12px">Config quick-edit</h3>
-        <label>Doctors
-          <input id="cfg-doctors" type="number" min="1" value="4">
-        </label>
-        <label>Beds
-          <input id="cfg-beds" type="number" min="1" value="6">
-        </label>
-        <div class="row">
-          <button id="apply-res" class="btn">Apply</button>
+          <div class="card-actions">
+            <button class="btn btn-outline small">View Report</button>
+            <button class="btn btn-primary small">Start Simulation</button>
+          </div>
         </div>
       </aside>
-    </main>
+    </div>
+  </section>
+  <!-- ABOUT / FEATURES (16:9 container) -->
+  <section class="about-section" role="region" aria-labelledby="aboutTitle">
+    <div class="about-inner">
+      <div class="about-header">
+        <h2 id="aboutTitle">About the System</h2>
+        <p class="about-blurb">Designed for hospitals and clinic networks — EM-Queue simulates triage prioritisation,
+          live queueing and staff allocation to improve patient flow and outcomes.</p>
+      </div>
 
-    <footer class="footer">
-      EM-Queue • version 1.0 • README
-    </footer>
-  </div>
+      <div class="feature-grid" aria-hidden="false">
+        <!-- Card 1 -->
+        <article class="feature-card" aria-labelledby="f1">
+          <div class="f-icon" aria-hidden="true">
+            <!-- stethoscope svg -->
+            <svg width="40" height="40" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M16 2v6a4 4 0 1 1-8 0V2" stroke="#0D9488" stroke-width="1.6" stroke-linecap="round"
+                stroke-linejoin="round" />
+              <path d="M8 10v4a4 4 0 1 0 8 0v-4" stroke="#0D9488" stroke-width="1.6" stroke-linecap="round"
+                stroke-linejoin="round" />
+              <circle cx="18" cy="18" r="3" stroke="#0D9488" stroke-width="1.6" />
+            </svg>
+          </div>
+          <div class="f-body">
+            <h3 id="f1">Triage Prioritisation</h3>
+            <p>Assign urgency scores and route patients automatically using configurable triage rules (priority,
+              severity, symptoms).</p>
+          </div>
+        </article>
 
+        <!-- Card 2 -->
+        <article class="feature-card" aria-labelledby="f2">
+          <div class="f-icon" aria-hidden="true">
+            <!-- stopwatch svg -->
+            <svg width="40" height="40" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M12 7v6l4 2" stroke="#0D9488" stroke-width="1.6" stroke-linecap="round"
+                stroke-linejoin="round" />
+              <path d="M9 2h6" stroke="#0D9488" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+              <circle cx="12" cy="14" r="8" stroke="#0D9488" stroke-width="1.6" />
+            </svg>
+          </div>
+          <div class="f-body">
+            <h3 id="f2">Real-time Queue Monitoring</h3>
+            <p>Continuously monitor queue lengths, wait times and alerts — visual timelines and heatmaps show
+              bottlenecks at a glance.</p>
+          </div>
+        </article>
+
+        <!-- Card 3 -->
+        <article class="feature-card" aria-labelledby="f3">
+          <div class="f-icon" aria-hidden="true">
+            <!-- bed / hospital svg -->
+            <svg width="40" height="40" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M3 7h18v10H3z" stroke="#0D9488" stroke-width="1.6" stroke-linecap="round"
+                stroke-linejoin="round" />
+              <path d="M7 7v6" stroke="#0D9488" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+              <path d="M16 11v4" stroke="#0D9488" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+              <path d="M5 21V17" stroke="#0D9488" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+              <path d="M19 21V17" stroke="#0D9488" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+          </div>
+          <div class="f-body">
+            <h3 id="f3">Doctor Allocation</h3>
+            <p>Balance load across doctors and triage nurses with scheduling algorithms — supports shift patterns,
+              specialties and preemption rules.</p>
+          </div>
+        </article>
+
+        <!-- Card 4 -->
+        <article class="feature-card" aria-labelledby="f4">
+          <div class="f-icon" aria-hidden="true">
+            <!-- analytics svg -->
+            <svg width="40" height="40" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M3 3v18h18" stroke="#0D9488" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+              <path d="M7 14v-4" stroke="#0D9488" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+              <path d="M12 14v-8" stroke="#0D9488" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+              <path d="M17 14v-2" stroke="#0D9488" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+          </div>
+          <div class="f-body">
+            <h3 id="f4">Live Metrics Tracking</h3>
+            <p>See utilization, throughput, percentiles (P50/P90/P95) and historical trends — exportable CSV or PDF
+              reports for audits.</p>
+          </div>
+        </article>
+      </div>
+    </div>
+  </section>
+  <section class="quick-actions" aria-labelledby="quickActionsTitle">
+    <h3 id="quickActionsTitle">Quick Actions</h3>
+    <p class="lead">Jump to core areas — fast, secure, and accessible.</p>
+
+    <div class="tile-grid" role="list">
+      <a href="dashboard.html" class="tile" role="listitem" aria-label="Open Dashboard">
+        <span class="tile-icon" aria-hidden="true">
+          <!-- Dashboard SVG -->
+          <svg viewBox="0 0 24 24" width="28" height="28" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <rect x="3" y="3" width="8" height="8" rx="2" stroke="currentColor" stroke-width="1.6" />
+            <rect x="13" y="3" width="8" height="18" rx="2" stroke="currentColor" stroke-width="1.6" />
+            <rect x="3" y="13" width="8" height="8" rx="2" stroke="currentColor" stroke-width="1.6" />
+          </svg>
+        </span>
+        <span class="tile-body">
+          <span class="tile-title">Dashboard</span>
+          <span class="tile-desc">Overview & live metrics</span>
+        </span>
+        <span class="tile-badge">Live</span>
+      </a>
+
+      <a href="logging.html" class="tile" role="listitem" aria-label="Patient Logging">
+        <span class="tile-icon" aria-hidden="true">
+          <!-- Patient SVG -->
+          <svg viewBox="0 0 24 24" width="28" height="28" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <circle cx="12" cy="8" r="3" stroke="currentColor" stroke-width="1.6" />
+            <path d="M4 20c1.5-4 6-6 8-6s6.5 2 8 6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+          </svg>
+        </span>
+        <span class="tile-body">
+          <span class="tile-title">Patient Logging</span>
+          <span class="tile-desc">Quick triage & intake</span>
+        </span>
+      </a>
+
+      <a href="queue.html" class="tile" role="listitem" aria-label="Emergency Queue">
+        <span class="tile-icon" aria-hidden="true">
+          <!-- Queue / Clock SVG -->
+          <svg viewBox="0 0 24 24" width="28" height="28" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M12 7v6l4 2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"
+              stroke-linejoin="round" />
+            <circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.6" />
+          </svg>
+        </span>
+        <span class="tile-body">
+          <span class="tile-title">Emergency Queue</span>
+          <span class="tile-desc">Monitor / reorder waiting list</span>
+        </span>
+        <span class="severity" title="Critical alerts">3</span>
+      </a>
+
+      <a href="doctors.html" class="tile" role="listitem" aria-label="Doctors">
+        <span class="tile-icon" aria-hidden="true">
+          <!-- Doctors / stethoscope SVG -->
+          <svg viewBox="0 0 24 24" width="28" height="28" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M7 7v2a5 5 0 0010 0V7" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+            <path d="M12 14v6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+            <circle cx="12" cy="6" r="1" fill="currentColor" />
+          </svg>
+        </span>
+        <span class="tile-body">
+          <span class="tile-title">Doctors</span>
+          <span class="tile-desc">Roster, availability & assignments</span>
+        </span>
+      </a>
+
+      <a href="settings.html" class="tile" role="listitem" aria-label="Settings">
+        <span class="tile-icon" aria-hidden="true">
+          <!-- Settings gear SVG -->
+          <svg viewBox="0 0 24 24" width="28" height="28" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M12 15.5a3.5 3.5 0 100-7 3.5 3.5 0 000 7z" stroke="currentColor" stroke-width="1.6" />
+            <path
+              d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 01-2.83 2.83l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.1a1.65 1.65 0 00-1-1.51 1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.1a1.65 1.65 0 001.51-1 1.65 1.65 0 00-.33-1.82L4.22 6.4a2 2 0 012.83-2.83l.06.06a1.65 1.65 0 001.82.33H11a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.1c.22.66.66 1.2 1.32 1.5a1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06a1.65 1.65 0 00-.33 1.82V11c0 .58.36 1.1.9 1.35.59.28 1.01.85 1.01 1.5v.1a2 2 0 010 4h-.1a1.65 1.65 0 00-1.51 1z"
+              stroke="currentColor" stroke-width="1.2" />
+          </svg>
+        </span>
+        <span class="tile-body">
+          <span class="tile-title">Settings</span>
+          <span class="tile-desc">System configuration & policies</span>
+        </span>
+      </a>
+    </div>
+  </section>
+
+
+  <script src="config.js"></script>
   <script src="main.js"></script>
 </body>
+
 </html>

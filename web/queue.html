@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Queue — EM-Queue</title>
+    <link rel="icon" href="assets/favicon.ico" />
+    <link rel="stylesheet" href="styles.css" />
+    <style>
+        .queue-container {
+            max-width: var(--max-w);
+            margin: 24px auto;
+            padding: 0 24px;
+        }
+
+        .queue-list {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .queue-item {
+            background: white;
+            padding: 16px;
+            border-radius: 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-left: 4px solid var(--muted);
+            box-shadow: var(--card-shadow);
+            transition: all 0.2s;
+        }
+
+        .queue-item:hover {
+            transform: translateX(4px);
+        }
+
+        .sev-1 {
+            border-color: #ef4444;
+        }
+
+        /* Critical */
+        .sev-2 {
+            border-color: #f97316;
+        }
+
+        .sev-3 {
+            border-color: #eab308;
+        }
+
+        .sev-4 {
+            border-color: #22c55e;
+        }
+
+        .sev-5 {
+            border-color: #3b82f6;
+        }
+
+        /* Low */
+
+        .q-info h3 {
+            margin: 0;
+            font-size: 16px;
+            font-weight: 700;
+            color: var(--slate);
+        }
+
+        .q-meta {
+            font-size: 13px;
+            color: var(--muted);
+            margin-top: 4px;
+        }
+
+        .badge-sev {
+            padding: 4px 8px;
+            border-radius: 99px;
+            font-weight: 800;
+            font-size: 11px;
+            text-transform: uppercase;
+        }
+    </style>
+</head>
+
+<body>
+    <header class="topbar">
+        <div class="brand">
+            <a href="index.html" style="display:flex; gap:14px; align-items:center;">
+                <div class="logo">EQ</div>
+                <div class="brand-text">
+                    <div class="product">EM-Queue</div>
+                    <div class="sub">Waitlist</div>
+                </div>
+            </a>
+        </div>
+        <nav class="top-actions">
+            <a href="dashboard.html" class="btn btn-ghost">Dashboard</a>
+            <a href="logging.html" class="btn btn-primary small">Add Patient</a>
+        </nav>
+    </header>
+
+    <main class="queue-container">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:24px;">
+            <h2>Current Waiting List</h2>
+            <button onclick="loadQueue()" class="btn btn-ghost small">Refresh</button>
+        </div>
+
+        <div id="queueList" class="queue-list">
+            <!-- Injected -->
+            <div style="text-align:center; color:var(--muted); padding:40px;">Loading queue...</div>
+        </div>
+    </main>
+
+    <script src="config.js"></script>
+    <script src="main.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', loadQueue);
+        setInterval(loadQueue, 5000);
+
+        async function loadQueue() {
+            try {
+                const res = await fetch(`${window.CONFIG.API_BASE}/api/queue`);
+                const list = await res.json();
+                const container = document.getElementById('queueList');
+
+                if (!list || list.length === 0) {
+                    container.innerHTML = '<div style="text-align:center; color:var(--muted); padding:40px;">No patients waiting.</div>';
+                    return;
+                }
+
+                container.innerHTML = list.map(p => {
+                    const sevClass = `sev-${p.severity}`;
+                    const sevLabels = { 1: 'Critical', 2: 'Emergency', 3: 'Urgent', 4: 'Semi-Urgent', 5: 'Non-Urgent' };
+
+                    return `
+            <div class="queue-item ${sevClass}">
+              <div class="q-info">
+                <h3>${p.name || 'Unknown'}</h3>
+                <div class="q-meta">Waiting since ${p.arrived_at?.toFixed(1) || '0'}m • Est. Tx: ${p.est_mins || 30}m</div>
+              </div>
+              <div class="q-status">
+                 <span class="badge-sev" style="background:var(--soft-white); border:1px solid currentColor; color:inherit">
+                   ${sevLabels[p.severity] || 'Standard'}
+                 </span>
+              </div>
+            </div>
+          `;
+                }).join('');
+            } catch (e) {
+                console.error(e);
+            }
+        }
+    </script>
+</body>
+
+</html>

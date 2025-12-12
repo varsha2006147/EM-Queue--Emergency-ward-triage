@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Dashboard — EM-Queue</title>
+    <link rel="icon" href="assets/favicon.ico" />
+    <link rel="stylesheet" href="styles.css" />
+    <style>
+        /* Specific overrides for dashboard if needed */
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 24px;
+            max-width: var(--max-w);
+            margin: 24px auto;
+            padding: 0 24px;
+        }
+
+        .card {
+            background: white;
+            border-radius: 14px;
+            padding: 24px;
+            box-shadow: var(--card-shadow);
+        }
+
+        .card h2 {
+            margin-top: 0;
+            font-size: 18px;
+            color: var(--slate);
+        }
+
+        .metric-big {
+            font-size: 36px;
+            font-weight: 800;
+            color: var(--teal-2);
+        }
+
+        .metric-label {
+            font-size: 14px;
+            color: var(--muted);
+        }
+    </style>
+</head>
+
+<body>
+    <header class="topbar">
+        <div class="brand">
+            <a href="index.html" style="display:flex; gap:14px; align-items:center;">
+                <div class="logo">EQ</div>
+                <div class="brand-text">
+                    <div class="product">EM-Queue</div>
+                    <div class="sub">Dashboard</div>
+                </div>
+            </a>
+        </div>
+        <nav class="top-actions">
+            <a href="index.html" class="btn btn-ghost">Home</a>
+            <a href="logging.html" class="btn btn-ghost">Logging</a>
+            <a href="queue.html" class="btn btn-ghost">Queue</a>
+        </nav>
+    </header>
+
+    <div class="dashboard-grid">
+        <main class="card">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px;">
+                <h2>Hospital Status</h2>
+                <span class="eyebrow" style="color:var(--teal-2); background:rgba(13,148,136,0.1);">Live</span>
+            </div>
+
+            <div class="metrics" id="dashMetrics">
+                <!-- Injected via JS -->
+                <div class="metric">
+                    <div class="m-label">Doctors</div>
+                    <div class="m-value">--</div>
+                </div>
+                <div class="metric">
+                    <div class="m-label">Beds</div>
+                    <div class="m-value">--</div>
+                </div>
+                <div class="metric">
+                    <div class="m-label">Waiting</div>
+                    <div class="m-value">--</div>
+                </div>
+                <div class="metric">
+                    <div class="m-label">Treated</div>
+                    <div class="m-value">--</div>
+                </div>
+            </div>
+        </main>
+
+        <aside class="card">
+            <h2>Quick Controls</h2>
+            <div style="display:grid; gap:12px; margin-top:16px;">
+                <button id="assignBtn" class="btn btn-primary">Assign Next Patient</button>
+                <button id="tickBtn" class="btn btn-outline"
+                    style="color:var(--slate); border-color:var(--muted);">Advance Time (10m)</button>
+            </div>
+        </aside>
+    </div>
+
+    <script src="config.js"></script>
+    <script src="main.js"></script>
+    <script>
+        // Simple inline init for now, or move to main.js if preferred
+        document.addEventListener('DOMContentLoaded', () => {
+            fetchResources();
+            setInterval(fetchResources, 5000);
+
+            document.getElementById('assignBtn').addEventListener('click', async () => {
+                await fetch(`${window.CONFIG.API_BASE}/api/assign_next`, { method: 'POST' });
+                fetchResources();
+            });
+
+            document.getElementById('tickBtn').addEventListener('click', async () => {
+                await fetch(`${window.CONFIG.API_BASE}/api/tick`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ minutes: 10 })
+                });
+                fetchResources();
+            });
+        });
+
+        async function fetchResources() {
+            try {
+                const res = await fetch(`${window.CONFIG.API_BASE}/api/resources`);
+                const data = await res.json();
+                const m = document.getElementById('dashMetrics');
+                if (data && m) {
+                    // Calculate active/total
+                    const docs = data.doctors || [];
+                    const busyDocs = docs.filter(d => d.patient_id).length;
+                    const beds = data.beds || [];
+                    const busyBeds = beds.filter(b => b.patient_id).length;
+
+                    m.innerHTML = `
+              <div class="metric"><div class="m-label">Doctors</div><div class="m-value">${busyDocs} / ${docs.length}</div></div>
+              <div class="metric"><div class="m-label">Beds</div><div class="m-value">${busyBeds} / ${beds.length}</div></div>
+              <div class="metric"><div class="m-label">Queue Length</div><div class="m-value">${data.metrics?.queue_length || 0}</div></div>
+              <div class="metric"><div class="m-label">Throughput</div><div class="m-value">${data.metrics?.treated_count || 0}</div></div>
+            `;
+                }
+            } catch (e) { console.error(e); }
+        }
+    </script>
+</body>
+
+</html>

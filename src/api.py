@@ -15,6 +15,10 @@ app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], all
 
 # Global simulator for interactive use
 GLOBAL_SIM = Simulator(num_doctors=4, num_beds=6)
+try:
+    GLOBAL_SIM.seed_patients(5)
+except Exception:
+    pass
 
 # Models
 class PatientIn(BaseModel):
@@ -242,3 +246,10 @@ def simulate(payload: SimPayload):
     except Exception:
         pass
     return {"metrics": resources.get("metrics", {}), "events": events, "patients": patients, "resources": resources}
+
+@app.post("/api/reset")
+def reset_sim():
+    global GLOBAL_SIM
+    # Re-initialize the simulator with default values
+    GLOBAL_SIM = Simulator(num_doctors=4, num_beds=6)
+    return {"status": "reset", "message": "Simulation reset successfully"}

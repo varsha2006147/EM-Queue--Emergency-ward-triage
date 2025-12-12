@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Settings — EM-Queue</title>
+    <link rel="icon" href="assets/favicon.ico" />
+    <link rel="stylesheet" href="styles.css" />
+    <style>
+        .settings-container {
+            max-width: 600px;
+            margin: 40px auto;
+            padding: 0 24px;
+        }
+
+        .card {
+            background: white;
+            border-radius: 12px;
+            padding: 24px;
+            box-shadow: var(--card-shadow);
+            margin-bottom: 24px;
+        }
+
+        .section-title {
+            margin-top: 0;
+            border-bottom: 1px solid #e2e8f0;
+            padding-bottom: 12px;
+            margin-bottom: 20px;
+            font-size: 18px;
+        }
+
+        .btn-danger {
+            background: #ef4444;
+            color: white;
+            box-shadow: 0 10px 20px rgba(239, 68, 68, 0.2);
+        }
+    </style>
+</head>
+
+<body>
+    <header class="topbar">
+        <div class="brand">
+            <a href="index.html" style="display:flex; gap:14px; align-items:center;">
+                <div class="logo">EQ</div>
+                <div class="brand-text">
+                    <div class="product">EM-Queue</div>
+                    <div class="sub">Configuration</div>
+                </div>
+            </a>
+        </div>
+        <nav class="top-actions">
+            <a href="dashboard.html" class="btn btn-ghost">Dashboard</a>
+        </nav>
+    </header>
+
+    <main class="settings-container">
+        <div class="card">
+            <h2 class="section-title">Simulation Controls</h2>
+            <p style="color:var(--muted); font-size:14px; margin-bottom:20px;">
+                Control the backend simulation state. Use "Seed Patients" to generate random test data.
+            </p>
+
+            <div style="display:flex; gap:12px; flex-wrap:wrap;">
+                <button id="seedBtn" class="btn btn-primary">Seed 5 Patients</button>
+                <button id="tickBtn" class="btn btn-outline" style="color:var(--slate); border-color:#cbd5e1;">Advance 1
+                    Hour</button>
+            </div>
+        </div>
+
+        <div class="card">
+            <h2 class="section-title">System Reset</h2>
+            <p style="color:var(--muted); font-size:14px; margin-bottom:20px;">
+                Clear all patients and reset the simulation to the initial state. This cannot be undone.
+            </p>
+            <!-- API doesn't have an explicit reset, so we might just reload the page or add a clear endpoint later. 
+            For now, let's just show a placeholder or call simulate with new seed. -->
+            <button id="resetBtn" class="btn btn-danger">Restart Simulation</button>
+        </div>
+    </main>
+
+    <script src="config.js"></script>
+    <script src="main.js"></script>
+    <script>
+        document.getElementById('seedBtn').addEventListener('click', async () => {
+            try {
+                await fetch(`${window.CONFIG.API_BASE}/api/seed?n=5`, { method: 'POST' });
+                alert('Seeded 5 new patients.');
+            } catch (e) { alert('Error seeding.'); }
+        });
+
+        document.getElementById('tickBtn').addEventListener('click', async () => {
+            try {
+                await fetch(`${window.CONFIG.API_BASE}/api/tick`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ minutes: 60 })
+                });
+                alert('Advanced time by 1 hour.');
+            } catch (e) { alert('Error ticking.'); }
+        });
+
+        document.getElementById('resetBtn').addEventListener('click', async () => {
+            if (confirm('Are you sure you want to reset the simulation? All patients will be cleared.')) {
+                try {
+                    const res = await fetch(`${window.CONFIG.API_BASE}/api/reset`, { method: 'POST' });
+                    if (res.ok) {
+                        alert('System reset successfully.');
+                        window.location.reload();
+                    } else {
+                        alert('Failed to reset system.');
+                    }
+                } catch (e) {
+                    console.error(e);
+                    alert('Error connecting to backend.');
+                }
+            }
+        });
+    </script>
+</body>
+
+</html>

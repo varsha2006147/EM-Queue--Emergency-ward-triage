@@ -71,6 +71,9 @@ class PatientPriorityQueue:
                 return pid
         return None
 
+    def count(self) -> int:
+        return len(self._ids_in_queue)
+
     def is_empty(self) -> bool:
         return not self._heap
 

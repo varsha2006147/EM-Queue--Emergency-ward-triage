@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Doctors & Resources — EM-Queue</title>
+    <link rel="stylesheet" href="styles.css" />
+    <style>
+        .res-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 20px;
+            padding: 24px;
+            max-width: var(--max-w);
+            margin: 0 auto;
+        }
+
+        .res-card {
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: var(--card-shadow);
+            border-top: 4px solid var(--teal-2);
+        }
+
+        .res-card.busy {
+            border-color: var(--critical);
+        }
+
+        .res-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+        }
+
+        .res-title {
+            font-weight: 700;
+            font-size: 16px;
+        }
+
+        .status-badge {
+            padding: 4px 8px;
+            border-radius: 6px;
+            font-size: 12px;
+            background: #ecfdf5;
+            color: #047857;
+            font-weight: 600;
+        }
+
+        .status-badge.busy {
+            background: #fef2f2;
+            color: #b91c1c;
+        }
+
+        .current-patient {
+            margin-top: 12px;
+            padding-top: 12px;
+            border-top: 1px solid #f1f5f9;
+            font-size: 13px;
+            color: var(--muted);
+        }
+
+        .cp-name {
+            font-weight: 600;
+            color: var(--slate);
+            font-size: 14px;
+            display: block;
+            margin-top: 4px;
+        }
+    </style>
+</head>
+
+<body>
+    <header class="topbar">
+        <div class="brand">
+            <a href="index.html" style="display:flex; gap:14px; align-items:center;">
+                <div class="logo">EQ</div>
+                <div class="brand-text">
+                    <div class="product">EM-Queue</div>
+                    <div class="sub">Staff & Beds</div>
+                </div>
+            </a>
+        </div>
+        <nav class="top-actions">
+            <a href="dashboard.html" class="btn btn-ghost">Dashboard</a>
+        </nav>
+    </header>
+
+    <div class="res-grid" id="docGrid">
+        <div style="grid-column:1/-1;">
+            <h2>Doctors</h2>
+        </div>
+        <!-- Injected docs -->
+    </div>
+
+    <div class="res-grid" id="bedGrid">
+        <div style="grid-column:1/-1;">
+            <h2>Beds</h2>
+        </div>
+        <!-- Injected beds -->
+    </div>
+
+    <script src="config.js"></script>
+    <script src="main.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', loadResources);
+        setInterval(loadResources, 5000);
+
+        async function loadResources() {
+            try {
+                const res = await fetch(`${window.CONFIG.API_BASE}/api/resources`);
+                const data = await res.json();
+
+                // Doctors
+                const docContainer = document.getElementById('docGrid');
+                const docsHTML = data.doctors.map(d => {
+                    const isBusy = !!d.patient_id;
+                    return `
+            <div class="res-card ${isBusy ? 'busy' : ''}">
+              <div class="res-header">
+                <span class="res-title">Dr. ${d.id}</span>
+                <span class="status-badge ${isBusy ? 'busy' : ''}">${isBusy ? 'Busy' : 'Available'}</span>
+              </div>
+              <div class="current-patient">
+                ${isBusy ? 'Treating:' : 'Ready for assignment'}
+                ${isBusy ? `<span class="cp-name">Patient #${d.patient_id}</span>` : ''}
+              </div>
+            </div>
+          `;
+                }).join('');
+                // keep header
+                docContainer.innerHTML = '<div style="grid-column:1/-1;"><h2>Doctors</h2></div>' + docsHTML;
+
+                // Beds
+                const bedContainer = document.getElementById('bedGrid');
+                const bedsHTML = data.beds.map(b => {
+                    const isBusy = !!b.patient_id;
+                    return `
+            <div class="res-card ${isBusy ? 'busy' : ''}" style="border-color:${isBusy ? 'var(--critical)' : '#94a3b8'}">
+              <div class="res-header">
+                <span class="res-title">Bed ${b.id}</span>
+                <span class="status-badge ${isBusy ? 'busy' : ''}">${isBusy ? 'Occupied' : 'Open'}</span>
+              </div>
+               <div class="current-patient">
+                ${isBusy ? 'Occupant:' : 'Sanitized & Empty'}
+                ${isBusy ? `<span class="cp-name">Patient #${b.patient_id}</span>` : ''}
+              </div>
+            </div>
+           `;
+                }).join('');
+                bedContainer.innerHTML = '<div style="grid-column:1/-1;"><h2>Beds</h2></div>' + bedsHTML;
+
+            } catch (e) { console.error(e); }
+        }
+    </script>
+</body>
+
+</html>

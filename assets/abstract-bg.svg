@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- assets/abstract-bg.svg
+     Medical abstract background:
+     Soft molecular shapes, pulse wave, crosses (+), translucent layers.
+     Designed to be subtle and non-distracting.
+     Aspect ratio ~16:9 (1200x675) but is fully scalable.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="675" viewBox="0 0 1200 675" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Abstract medical background">
+  <defs>
+    <!-- Palette -->
+    <linearGradient id="tealGrad" x1="0" x2="1">
+      <stop offset="0" stop-color="#0F766E" stop-opacity="0.18"/>
+      <stop offset="1" stop-color="#0D9488" stop-opacity="0.12"/>
+    </linearGradient>
+
+    <radialGradient id="softGlow" cx="50%" cy="30%" r="60%">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.25"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0"/>
+    </radialGradient>
+
+    <filter id="blurThin">
+      <feGaussianBlur stdDeviation="22" />
+    </filter>
+
+    <filter id="blurMicro">
+      <feGaussianBlur stdDeviation="8" />
+    </filter>
+
+    <pattern id="tinyCross" width="60" height="60" patternUnits="userSpaceOnUse">
+      <rect width="60" height="60" fill="none"/>
+      <g fill="none" stroke="#ffffff" stroke-opacity="0.06" stroke-width="2" stroke-linecap="round">
+        <path d="M30 16 v28" />
+        <path d="M16 30 h28" />
+      </g>
+    </pattern>
+
+    <style type="text/css"><![CDATA[
+      .molecule { fill: url(#tealGrad); opacity: 0.12; mix-blend-mode: screen; }
+      .molecule-2 { fill: #0D9488; opacity: 0.06; mix-blend-mode: screen; }
+      .pulse { fill: none; stroke: #ffffff; stroke-width: 2.6; stroke-linecap:round; stroke-linejoin:round; stroke-opacity:0.85; filter: drop-shadow(0 6px 10px rgba(13,148,136,0.06)); }
+      .crosses { fill: url(#tinyCross); opacity:0.55; }
+      .soft-layer { fill: url(#softGlow); opacity: 0.45; mix-blend-mode: overlay; }
+    ]]></style>
+  </defs>
+
+  <!-- soft teal wash -->
+  <rect width="1200" height="675" fill="#ffffff" />
+
+  <!-- translucent soft glow layer (top-left) -->
+  <ellipse cx="220" cy="120" rx="320" ry="120" class="soft-layer" />
+
+  <!-- large molecular blobs (blurred) -->
+  <g filter="url(#blurThin)">
+    <path class="molecule" d="M160 340c60-120 260-120 360-60s180 160 120 250-240 110-360 40-200-170-120-230z"/>
+    <path class="molecule-2" d="M920 180c-40 40-10 120 10 170s80 120 140 130 140-10 160-60-10-170-90-220-180-40-220-10z"/>
+  </g>
+
+  <!-- smaller, crisp molecules -->
+  <g filter="url(#blurMicro)">
+    <circle cx="420" cy="100" r="36" fill="#0F766E" opacity="0.08" />
+    <circle cx="760" cy="520" r="48" fill="#0D9488" opacity="0.06" />
+    <circle cx="980" cy="300" r="28" fill="#0F766E" opacity="0.05" />
+  </g>
+
+  <!-- subtle crosses pattern on right -->
+  <rect x="820" y="0" width="380" height="675" class="crosses" />
+
+  <!-- heart pulse wave (centered horizontally) -->
+  <g transform="translate(0,280)" aria-hidden="true" opacity="0.9">
+    <path class="pulse" d="M-40 60 L40 60 L72 60 L92 28 L112 112 L132 40 L172 60 L252 60 L292 60 L320 34 L348 96 L376 60 L520 60 L600 60 L640 60 L676 28 L704 112 L732 40 L820 60 L900 60 L1180 60" />
+  </g>
+
+  <!-- tiny molecular links (dots + lines) -->
+  <g fill="#ffffff" opacity="0.06" stroke="#ffffff" stroke-opacity="0.04" stroke-width="1">
+    <circle cx="100" cy="520" r="3"/>
+    <circle cx="140" cy="560" r="3"/>
+    <path d="M100 520 L140 560" />
+    <circle cx="300" cy="420" r="3"/>
+    <circle cx="340" cy="440" r="3"/>
+    <path d="M300 420 L340 440" />
+  </g>
+
+  <!-- faint grid of dots (very subtle) -->
+  <g opacity="0.04" fill="#0F172A">
+    <circle cx="60" cy="40" r="1" />
+    <circle cx="120" cy="40" r="1" />
+    <circle cx="180" cy="40" r="1" />
+    <!-- repeat pattern is deliberately sparse; SVG can be edited if you want denser -->
+  </g>
+
+  <!-- final translucent white veil to reduce contrast (keeps UI readable) -->
+  <rect width="1200" height="675" fill="#ffffff" opacity="0.06" />
+</svg>

@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Patient Logging — EM-Queue</title>
+    <link rel="stylesheet" href="styles.css" />
+    <style>
+        .form-container {
+            max-width: 600px;
+            margin: 40px auto;
+            background: white;
+            padding: 32px;
+            border-radius: 14px;
+            box-shadow: var(--card-shadow);
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            font-weight: 600;
+            margin-bottom: 8px;
+            font-size: 14px;
+        }
+
+        input,
+        select {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            font-size: 16px;
+        }
+
+        .range-wrap {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+    </style>
+</head>
+
+<body>
+    <header class="topbar">
+        <div class="brand">
+            <a href="index.html" style="display:flex; gap:14px; align-items:center;">
+                <div class="logo">EQ</div>
+                <div class="brand-text">
+                    <div class="product">EM-Queue</div>
+                    <div class="sub">Intake</div>
+                </div>
+            </a>
+        </div>
+        <nav class="top-actions">
+            <a href="dashboard.html" class="btn btn-ghost">Dashboard</a>
+        </nav>
+    </header>
+
+    <div class="form-container">
+        <h2 style="margin-top:0;">Patient Intake Form</h2>
+        <form id="intakeForm">
+            <div class="form-group">
+                <label for="pName">Patient Name</label>
+                <input type="text" id="pName" placeholder="e.g. John Doe" required />
+            </div>
+
+            <div class="form-group">
+                <label for="pSeverity">Severity (1=Critical, 5=Low)</label>
+                <select id="pSeverity">
+                    <option value="1">1 - Resuscitation (Immediate)</option>
+                    <option value="2">2 - Emergency (Very Urgent)</option>
+                    <option value="3" selected>3 - Urgent</option>
+                    <option value="4">4 - Semi-Urgent</option>
+                    <option value="5">5 - Non-Urgent</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label for="pEst">Estimated Treatment Minutes</label>
+                <input type="number" id="pEst" value="30" min="5" max="300" />
+            </div>
+
+            <button type="submit" class="btn btn-primary" style="width:100%;">Admit Patient</button>
+        </form>
+    </div>
+
+    <script src="config.js"></script>
+    <script src="main.js"></script>
+    <script>
+        document.getElementById('intakeForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const name = document.getElementById('pName').value;
+            const severity = document.getElementById('pSeverity').value;
+            const est = document.getElementById('pEst').value;
+
+            try {
+                const res = await fetch(`${window.CONFIG.API_BASE}/api/patient`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        name: name,
+                        severity: parseInt(severity),
+                        est_mins: parseInt(est)
+                    })
+                });
+                if (res.ok) {
+                    alert('Patient admitted successfully!');
+                    document.getElementById('intakeForm').reset();
+                } else {
+                    alert('Error admitting patient');
+                }
+            } catch (err) {
+                console.error(err);
+                alert(`Network error: Could not reach backend at ${window.CONFIG.API_BASE}.\nPlease ensure the backend is running (uvicorn src.api:app --reload).`);
+            }
+        });
+    </script>
+</body>
+
+</html>
