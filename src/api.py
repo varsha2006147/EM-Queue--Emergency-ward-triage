@@ -3,22 +3,45 @@ from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
-import asyncio, random, json
+import asyncio, random, json, logging
 
 try:
     from src.simulator import Simulator
+    from src.db import MySQLRepository
 except ImportError:
     from simulator import Simulator
+    from db import MySQLRepository
+
+log = logging.getLogger("emqueue.api")
 
 app = FastAPI(title="EM-Queue Minimal API")
 app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
 
+# Optional MySQL persistence (enabled when MYSQL_HOST is set; otherwise in-memory only)
+REPO = MySQLRepository.from_env()
+
+def persist():
+    """Snapshot the simulator to MySQL. In-memory state stays the source of truth."""
+    if REPO is None:
+        return
+    try:
+        REPO.save(GLOBAL_SIM)
+    except Exception:
+        log.exception("Failed to persist simulator state to MySQL")
+
 # Global simulator for interactive use
 GLOBAL_SIM = Simulator(num_doctors=4, num_beds=6)
-try:
-    GLOBAL_SIM.seed_patients(5)
-except Exception:
-    pass
+if REPO is not None:
+    REPO.init_schema()          # fail loudly at startup if MySQL is misconfigured
+    restored = REPO.load(GLOBAL_SIM)
+else:
+    restored = False
+if not restored:
+    try:
+        GLOBAL_SIM.seed_patients(5)
+    except Exception:
+        pass
+    persist()
 
 # Models
 class PatientIn(BaseModel):
@@ -63,6 +86,10 @@ def get_store_events():
             out.append(d)
     return out
 
+@app.get("/api/health")
+def health():
+    return {"status": "ok", "storage": "mysql" if REPO is not None else "memory"}
+
 @app.post("/api/patient")
 def add_patient(payload: PatientIn):
     tri_ui = payload.triage_ui
@@ -93,6 +120,7 @@ def add_patient(payload: PatientIn):
                             pass
             except Exception:
                 pass
+        persist()
         return JSONResponse({"status":"ok", "patient": patient_to_dict(p)})
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
@@ -101,6 +129,7 @@ def add_patient(payload: PatientIn):
 def seed(n: int = 5):
     try:
         GLOBAL_SIM.seed_patients(int(n))
+        persist()
         return {"seeded": int(n)}
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
@@ -156,6 +185,7 @@ def assign_next():
                     GLOBAL_SIM.tick()
                 except Exception:
                     pass
+        persist()
         return {"assigned": True}
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
@@ -164,6 +194,7 @@ def assign_next():
 def tick(payload: TickIn):
     try:
         GLOBAL_SIM.tick(minutes=payload.minutes)
+        persist()
         return {"ok": True}
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
@@ -252,4 +283,10 @@ def reset_sim():
     global GLOBAL_SIM
     # Re-initialize the simulator with default values
     GLOBAL_SIM = Simulator(num_doctors=4, num_beds=6)
+    if REPO is not None:
+        try:
+            REPO.reset()
+        except Exception:
+            log.exception("Failed to clear MySQL data on reset")
+        persist()
     return {"status": "reset", "message": "Simulation reset successfully"}

@@ -1,0 +1,22 @@
+# Local MySQL for EM-Queue:  docker compose up -d
+# Then run the API with the MYSQL_* variables from .env.example.
+services:
+  mysql:
+    image: mysql:8.0
+    environment:
+      MYSQL_DATABASE: emqueue
+      MYSQL_USER: emqueue
+      MYSQL_PASSWORD: change-me
+      MYSQL_ROOT_PASSWORD: change-me-root
+    ports:
+      - "3306:3306"
+    volumes:
+      - emqueue_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  emqueue_data:
