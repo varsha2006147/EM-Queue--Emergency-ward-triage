@@ -1,50 +1,21 @@
-interface ESIBadgeProps {
-  severity: 1 | 2 | 3 | 4 | 5;
-  showLabel?: boolean;
-}
+import type { ESI } from '../../types';
+import { ESI_LABEL } from '../../lib/format';
 
-const esiConfig = {
-  1: {
-    label: 'Resuscitation',
-    bgColor: 'bg-red-600',
-    textColor: 'text-white',
-    ringColor: 'ring-red-600/30',
-  },
-  2: {
-    label: 'Emergency',
-    bgColor: 'bg-orange-500',
-    textColor: 'text-white',
-    ringColor: 'ring-orange-500/30',
-  },
-  3: {
-    label: 'Urgent',
-    bgColor: 'bg-amber-400',
-    textColor: 'text-slate-950',
-    ringColor: 'ring-amber-400/30',
-  },
-  4: {
-    label: 'Less Urgent',
-    bgColor: 'bg-green-500',
-    textColor: 'text-white',
-    ringColor: 'ring-green-500/30',
-  },
-  5: {
-    label: 'Non-Urgent',
-    bgColor: 'bg-blue-500',
-    textColor: 'text-white',
-    ringColor: 'ring-blue-500/30',
-  },
+const style: Record<ESI, string> = {
+  1: 'bg-red-600 text-white',
+  2: 'bg-orange-500 text-white',
+  3: 'bg-amber-400 text-slate-950',
+  4: 'bg-green-500 text-white',
+  5: 'bg-blue-500 text-white',
 };
 
-export default function ESIBadge({ severity, showLabel = true }: ESIBadgeProps) {
-  const config = esiConfig[severity] || esiConfig[3];
-
+/** ESI colours are reserved for patient acuity and appear nowhere else in the UI. */
+export default function ESIBadge({ esi, showLabel = false }: { esi: ESI; showLabel?: boolean }) {
   return (
-    <span
-      className={`inline-flex items-center space-x-1.5 px-2.5 py-1 rounded-md text-xs font-semibold ring-1 ring-inset ${config.ringColor} ${config.bgColor} ${config.textColor}`}
-    >
-      <span className="font-mono font-bold">ESI {severity}</span>
-      {showLabel && <span className="opacity-90">• {config.label}</span>}
+    <span className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-xs font-semibold tabular-nums ${style[esi] ?? style[3]}`}
+      title={`ESI ${esi}: ${ESI_LABEL[esi]}`}>
+      ESI {esi}
+      {showLabel && <span className="font-medium opacity-90">{ESI_LABEL[esi]}</span>}
     </span>
   );
 }

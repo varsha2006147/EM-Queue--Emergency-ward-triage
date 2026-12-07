@@ -11,6 +11,14 @@ class Patient:
     arrived_at: int  # simulated time in minutes
     status: str = "QUEUED"  # QUEUED | IN_TREATMENT | DISCHARGED
     treatment_remaining: int = 0  # in minutes
+    assigned_at: Optional[int] = None  # when a doctor and bed were assigned (wait ends here)
+    discharged_at: Optional[int] = None
+
+    @property
+    def esi(self) -> int:
+        """Emergency Severity Index as clinicians use it: 1 = most critical, 5 = least.
+        Internally `severity` runs the other way (5 = most severe), so ESI = 6 - severity."""
+        return 6 - self.severity
 
     def __post_init__(self):
         # Simple rule: more severe → usually shorter treatment time

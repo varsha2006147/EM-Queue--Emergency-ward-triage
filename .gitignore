@@ -12,3 +12,10 @@ __pycache__/
 
 # Secrets
 .env
+
+# Node
+node_modules/
+frontend/dist/
+
+# Local tooling
+.agents/

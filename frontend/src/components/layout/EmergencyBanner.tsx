@@ -1,28 +1,33 @@
-import { AlertTriangle, PlusCircle } from 'lucide-react';
+import { AlertTriangle } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import { useSimulatorStore } from '../../hooks/useSimulatorStore';
+import { minutes } from '../../lib/format';
 
+/** Shown only while an ESI 1 (resuscitation) patient is waiting for a doctor and bed. */
 export default function EmergencyBanner() {
-  const { patients, quickAdmitLevel1 } = useSimulatorStore();
-
-  const level1Patients = patients.filter((p) => p.severity === 1 && p.status === 'QUEUED');
-
-  if (level1Patients.length === 0) return null;
+  const ward = useSimulatorStore((s) => s.ward);
+  const critical = ward?.queue.filter((q) => q.esi === 1) ?? [];
+  if (!critical.length) return null;
+  const longest = Math.max(...critical.map((c) => c.waited));
+  const noBed = ward!.metrics.beds_occupied === ward!.metrics.beds_total;
+  const noDoc = ward!.metrics.doctors_busy === ward!.metrics.doctors_total;
 
   return (
-    <div className="bg-gradient-to-r from-red-600 via-red-700 to-red-600 text-white px-4 py-2.5 shadow-md flex items-center justify-between animate-pulse">
-      <div className="flex items-center space-x-3">
-        <AlertTriangle className="h-5 w-5 text-yellow-300 shrink-0" />
-        <span className="text-sm font-semibold tracking-wide">
-          CRITICAL ALERT: {level1Patients.length} Level 1 Resuscitation patient(s) waiting in queue!
+    <div role="alert" className="bg-red-600 text-white px-4 sm:px-6 py-2 flex items-center justify-between gap-4">
+      <div className="flex items-center gap-3 text-sm">
+        <span className="relative flex h-2.5 w-2.5">
+          <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-white opacity-75" />
+          <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-white" />
+        </span>
+        <AlertTriangle className="h-4 w-4 shrink-0" />
+        <span>
+          <strong>{critical.length} resuscitation patient{critical.length === 1 ? '' : 's'}</strong> waiting, longest {minutes(longest)}.
+          {(noBed || noDoc) && ` No free ${noDoc && noBed ? 'doctor or bed' : noDoc ? 'doctor' : 'bed'}.`}
         </span>
       </div>
-      <button
-        onClick={() => quickAdmitLevel1()}
-        className="text-xs bg-white text-red-700 hover:bg-red-50 font-bold px-3 py-1.5 rounded-lg transition flex items-center space-x-1.5 shadow-sm"
-      >
-        <PlusCircle className="h-3.5 w-3.5" />
-        <span>Quick Admit L1</span>
-      </button>
+      <Link to="/resources" className="text-xs font-semibold bg-white text-red-700 hover:bg-red-50 px-3 py-1.5 rounded-md">
+        {noDoc && !noBed ? 'Free up a doctor' : noBed && !noDoc ? 'Free up a bed' : 'Open resources'}
+      </Link>
     </div>
   );
 }

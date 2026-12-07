@@ -13,7 +13,13 @@ class PatientPriorityQueue:
       - aging: more waiting time (minutes) → higher priority
     """
 
-    def __init__(self):
+    def __init__(self, policy: str = "priority"):
+        """policy="priority": severity + aging (the triage model).
+        policy="fifo": first come, first served, for comparison (every weight is 0,
+        so aging alone orders the queue, i.e. by arrival time)."""
+        if policy not in ("priority", "fifo"):
+            raise ValueError("policy must be 'priority' or 'fifo'")
+        self.policy = policy
         # internal heap stores tuples: (-priority, arrived_at, patient_id)
         self._heap: List[Tuple[float, int, int]] = []
         # set of patient IDs currently in the queue
@@ -26,7 +32,7 @@ class PatientPriorityQueue:
             3: 50,
             4: 80,
             5: 100,
-        }
+        } if policy == "priority" else {s: 0 for s in range(1, 6)}
         self.aging_coef = 0.5  # points per minute of waiting
 
     def _compute_priority(self, patient: Patient, current_time: int) -> float:
@@ -75,7 +81,9 @@ class PatientPriorityQueue:
         return len(self._ids_in_queue)
 
     def is_empty(self) -> bool:
-        return not self._heap
+        # The set, not the heap: the heap can still hold stale entries for patients
+        # that were already popped (they're skipped lazily in pop_next_patient_id).
+        return not self._ids_in_queue
 
     def get_ordered_snapshot(
         self, patients: Dict[int, Patient], current_time: int
@@ -101,8 +109,11 @@ class PatientPriorityQueue:
                     "id": p.id,
                     "name": p.name,
                     "severity": p.severity,
+                    "esi": p.esi,
                     "status": p.status,
                     "priority": round(prio, 2),
+                    "waited": max(0, current_time - p.arrived_at),
+                    "arrived_at": p.arrived_at,
                 }
             )
         return result

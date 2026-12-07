@@ -75,3 +75,22 @@ def test_events_are_appended_not_duplicated(repo):
 
 def test_load_returns_false_when_empty(repo):
     assert repo.load(Simulator()) is False
+
+
+def test_wait_times_and_removed_resources_survive_a_restart(repo):
+    sim = Simulator(num_doctors=2, num_beds=2)
+    sim.add_patient("a", severity=3)
+    sim.tick(minutes=5)  # a is assigned at minute 0... then a second patient waits 5 minutes
+    sim.add_patient("b", severity=3)
+    sim.remove_bed(2) if not sim.store.beds[2].occupied else None
+    sim.add_doctor("Dr Extra")
+    repo.save(sim)
+
+    restored = Simulator(num_doctors=0, num_beds=0)
+    assert repo.load(restored)
+    assert {p.name: p.assigned_at for p in restored.store.patients.values()} == {
+        p.name: p.assigned_at for p in sim.store.patients.values()
+    }
+    assert set(restored.store.beds) == set(sim.store.beds)
+    assert set(restored.store.doctors) == set(sim.store.doctors)
+    assert restored.max_wait_minutes == sim.max_wait_minutes

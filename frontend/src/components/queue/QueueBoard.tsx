@@ -1,8 +1,14 @@
-export default function QueueBoard() {
+import type { ESI, QueueEntry } from '../../types';
+import QueueColumn from './QueueColumn';
+
+/** The waiting room split by triage level. The rank on each card is the global order. */
+export default function QueueBoard({ queue }: { queue: QueueEntry[] }) {
+  const max = Math.max(1, ...queue.map((q) => q.priority));
   return (
-    <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4">
-      <h3 className="font-semibold text-slate-900 dark:text-slate-100 mb-2">Queue Board</h3>
-      <p className="text-xs text-slate-500">Placeholder for QueueBoard.</p>
+    <div className="grid grid-cols-1 md:grid-cols-3 xl:grid-cols-5 gap-3">
+      {([1, 2, 3, 4, 5] as ESI[]).map((esi) => (
+        <QueueColumn key={esi} esi={esi} entries={queue.filter((q) => q.esi === esi)} maxPriority={max} />
+      ))}
     </div>
   );
 }

@@ -68,6 +68,15 @@ class MySQLRepository:
             with conn.cursor() as cur:
                 for stmt in statements:
                     cur.execute(stmt)
+                # Upgrade databases created before assigned_at / discharged_at existed.
+                cur.execute(
+                    """SELECT COLUMN_NAME FROM information_schema.COLUMNS
+                       WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'patients'"""
+                )
+                have = {r["COLUMN_NAME"] for r in cur.fetchall()}
+                for col in ("assigned_at", "discharged_at"):
+                    if col not in have:
+                        cur.execute(f"ALTER TABLE patients ADD COLUMN {col} INT NULL")
             conn.commit()
         finally:
             conn.close()
@@ -82,14 +91,16 @@ class MySQLRepository:
             with conn.cursor() as cur:
                 cur.executemany(
                     """INSERT INTO patients
-                         (id, name, severity, arrived_at, status, treatment_remaining)
-                       VALUES (%s,%s,%s,%s,%s,%s)
+                         (id, name, severity, arrived_at, status, treatment_remaining, assigned_at, discharged_at)
+                       VALUES (%s,%s,%s,%s,%s,%s,%s,%s)
                        ON DUPLICATE KEY UPDATE
                          name=VALUES(name), severity=VALUES(severity),
                          arrived_at=VALUES(arrived_at), status=VALUES(status),
-                         treatment_remaining=VALUES(treatment_remaining)""",
+                         treatment_remaining=VALUES(treatment_remaining),
+                         assigned_at=VALUES(assigned_at), discharged_at=VALUES(discharged_at)""",
                     [
-                        (p.id, p.name, p.severity, p.arrived_at, p.status, p.treatment_remaining)
+                        (p.id, p.name, p.severity, p.arrived_at, p.status, p.treatment_remaining,
+                         p.assigned_at, p.discharged_at)
                         for p in store.patients.values()
                     ],
                 )
@@ -101,6 +112,13 @@ class MySQLRepository:
                          current_patient_id=VALUES(current_patient_id)""",
                     [(d.id, d.name, d.busy, d.current_patient_id) for d in store.doctors.values()],
                 )
+                # Doctors and beds can be removed now, so drop rows that no longer exist.
+                for table, ids in (("doctors", list(store.doctors)), ("beds", list(store.beds))):
+                    if ids:
+                        marks = ",".join(["%s"] * len(ids))
+                        cur.execute(f"DELETE FROM {table} WHERE id NOT IN ({marks})", ids)
+                    else:
+                        cur.execute(f"DELETE FROM {table}")
                 cur.executemany(
                     """INSERT INTO beds (id, occupied, current_patient_id)
                        VALUES (%s,%s,%s)
@@ -173,6 +191,7 @@ class MySQLRepository:
             p = Patient(
                 id=r["id"], name=r["name"], severity=r["severity"],
                 arrived_at=r["arrived_at"], status=r["status"],
+                assigned_at=r.get("assigned_at"), discharged_at=r.get("discharged_at"),
             )
             # Patient.__post_init__ derives a default; restore the saved value.
             p.treatment_remaining = r["treatment_remaining"]
@@ -197,10 +216,7 @@ class MySQLRepository:
         store._next_doctor_id = max(store.doctors, default=0) + 1
         store._next_bed_id = max(store.beds, default=0) + 1
 
-        sim.current_time = state["current_time_min"]
-        sim.total_wait_minutes = state["total_wait_minutes"]
-        sim.max_wait_minutes = state["max_wait_minutes"]
-        sim.served_count = state["served_count"]
+        sim.current_time = state["current_time_min"]  # wait metrics are derived from the patients
         sim.queue.rebuild(store.patients, sim.current_time)
 
         self._events_saved = len(store.events)

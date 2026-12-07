@@ -1,144 +1,108 @@
 import { create } from 'zustand';
-import type { Patient, Doctor, Bed, SystemEvent } from '../types';
 import api from '../lib/api';
+import type { ESI, WardState } from '../types';
 
 interface SimulatorState {
-  darkMode: boolean;
-  autoPolling: boolean;
-  pollingInterval: number; // in ms
-  patients: Patient[];
-  queue: Patient[];
-  doctors: Doctor[];
-  beds: Bed[];
-  events: SystemEvent[];
-  isLoading: boolean;
+  ward: WardState | null;
   error: string | null;
+  busy: boolean;
+
+  // Live view and the ward clock
+  live: boolean; // poll the API for changes
+  clockRunning: boolean; // advance simulated time automatically
+  minutesPerSecond: number; // clock speed when running
+  darkMode: boolean;
 
   currentUser: { name: string; email: string } | null;
   setCurrentUser: (user: { name: string; email: string } | null) => void;
 
-  // Actions
-  toggleDarkMode: () => void;
-  toggleAutoPolling: () => void;
-  fetchData: () => Promise<void>;
+  refresh: () => Promise<void>;
+  run: (action: () => Promise<unknown>) => Promise<boolean>;
   tick: (minutes?: number) => Promise<void>;
   assignNext: () => Promise<void>;
-  discharge: (id: number) => Promise<void>;
   seed: (n?: number) => Promise<void>;
-  reset: () => Promise<void>;
-  admitPatient: (name: string, severity: number) => Promise<void>;
-  quickAdmitLevel1: () => Promise<void>;
+  reset: (opts?: { doctors: number; beds: number; policy: 'priority' | 'fifo'; seed_patients: number }) => Promise<void>;
+  admit: (p: { name?: string; esi: ESI; est_mins?: number }) => Promise<boolean>;
+  discharge: (id: number) => Promise<void>;
+  addDoctor: (name?: string) => Promise<void>;
+  removeDoctor: (id: number) => Promise<void>;
+  addBed: () => Promise<void>;
+  removeBed: (id: number) => Promise<void>;
+
+  toggleLive: () => void;
+  toggleClock: () => void;
+  setSpeed: (m: number) => void;
+  toggleDarkMode: () => void;
+  clearError: () => void;
 }
 
+const savedDark = (() => {
+  try {
+    return localStorage.getItem('emqueue.dark') === '1';
+  } catch {
+    return false;
+  }
+})();
+if (savedDark) document.documentElement.classList.add('dark');
+
 export const useSimulatorStore = create<SimulatorState>((set, get) => ({
-  darkMode: false,
-  autoPolling: true,
-  pollingInterval: 3000,
-  patients: [],
-  queue: [],
-  doctors: [],
-  beds: [],
-  events: [],
-  isLoading: false,
+  ward: null,
   error: null,
-  currentUser: { name: 'Dr. Sarah Jenkins', email: 's.jenkins@generalhospital.org' },
+  busy: false,
+  live: true,
+  clockRunning: false,
+  minutesPerSecond: 1,
+  darkMode: savedDark,
+
+  currentUser: { name: 'Triage desk', email: '' },
   setCurrentUser: (user) => set({ currentUser: user }),
 
+  refresh: async () => {
+    try {
+      set({ ward: await api.state(), error: null });
+    } catch (e) {
+      set({ error: (e as Error).message });
+    }
+  },
+
+  // Every change: call the API, then reload the whole ward so every screen agrees.
+  run: async (action) => {
+    set({ busy: true });
+    try {
+      await action();
+      set({ ward: await api.state(), error: null });
+      return true;
+    } catch (e) {
+      set({ error: (e as Error).message });
+      return false;
+    } finally {
+      set({ busy: false });
+    }
+  },
+
+  tick: async (minutes = 1) => void (await get().run(() => api.tick(minutes))),
+  assignNext: async () => void (await get().run(() => api.assignNext())),
+  seed: async (n = 5) => void (await get().run(() => api.seed(n))),
+  reset: async (opts) => void (await get().run(() => api.reset(opts))),
+  admit: (p) => get().run(() => api.admit(p)),
+  discharge: async (id) => void (await get().run(() => api.discharge(id))),
+  addDoctor: async (name) => void (await get().run(() => api.addDoctor(name))),
+  removeDoctor: async (id) => void (await get().run(() => api.removeDoctor(id))),
+  addBed: async () => void (await get().run(() => api.addBed())),
+  removeBed: async (id) => void (await get().run(() => api.removeBed(id))),
+
+  toggleLive: () => set({ live: !get().live }),
+  toggleClock: () => set({ clockRunning: !get().clockRunning }),
+  setSpeed: (m) => set({ minutesPerSecond: m }),
   toggleDarkMode: () => {
-    const newDarkMode = !get().darkMode;
-    set({ darkMode: newDarkMode });
-    if (newDarkMode) {
-      document.documentElement.classList.add('dark');
-    } else {
-      document.documentElement.classList.remove('dark');
-    }
-  },
-
-  toggleAutoPolling: () => set({ autoPolling: !get().autoPolling }),
-
-  fetchData: async () => {
+    const dark = !get().darkMode;
+    document.documentElement.classList.toggle('dark', dark);
     try {
-      set({ isLoading: true, error: null });
-      const [patients, queue, resources, events] = await Promise.all([
-        api.getPatients().catch(() => []),
-        api.getQueue().catch(() => []),
-        api.getResources().catch(() => ({ doctors: [], beds: [] })),
-        api.getEvents().catch(() => []),
-      ]);
-
-      set({
-        patients,
-        queue,
-        doctors: resources.doctors || [],
-        beds: resources.beds || [],
-        events,
-        isLoading: false,
-      });
-    } catch (err: any) {
-      set({ error: err.message || 'Failed to fetch simulator data', isLoading: false });
+      localStorage.setItem('emqueue.dark', dark ? '1' : '0');
+    } catch {
+      /* ignore */
     }
+    set({ darkMode: dark });
   },
-
-  tick: async (minutes = 1) => {
-    try {
-      await api.tick(minutes);
-      await get().fetchData();
-    } catch (err: any) {
-      set({ error: err.message });
-    }
-  },
-
-  assignNext: async () => {
-    try {
-      await api.assignNext();
-      await get().fetchData();
-    } catch (err: any) {
-      set({ error: err.message });
-    }
-  },
-
-  discharge: async (id: number) => {
-    try {
-      await api.dischargePatient(id);
-      await get().fetchData();
-    } catch (err: any) {
-      set({ error: err.message });
-    }
-  },
-
-  seed: async (n = 5) => {
-    try {
-      await api.seed(n);
-      await get().fetchData();
-    } catch (err: any) {
-      set({ error: err.message });
-    }
-  },
-
-  reset: async () => {
-    try {
-      await api.reset();
-      await get().fetchData();
-    } catch (err: any) {
-      set({ error: err.message });
-    }
-  },
-
-  admitPatient: async (name: string, severity: number) => {
-    try {
-      await api.admitPatient({ name, severity });
-      await get().fetchData();
-    } catch (err: any) {
-      set({ error: err.message });
-    }
-  },
-
-  quickAdmitLevel1: async () => {
-    try {
-      await api.quickAdmitLevel1();
-      await get().fetchData();
-    } catch (err: any) {
-      set({ error: err.message });
-    }
-  },
+  clearError: () => set({ error: null }),
 }));

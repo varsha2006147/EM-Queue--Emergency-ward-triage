@@ -25,15 +25,23 @@ class Store:
 
     def create_doctors(self, count: int) -> None:
         for _ in range(count):
-            did = self._next_doctor_id
-            self.doctors[did] = Doctor(id=did, name=f"Dr_{did}")
-            self._next_doctor_id += 1
+            self.add_doctor()
 
     def create_beds(self, count: int) -> None:
         for _ in range(count):
-            bid = self._next_bed_id
-            self.beds[bid] = Bed(id=bid)
-            self._next_bed_id += 1
+            self.add_bed()
+
+    def add_doctor(self, name: str | None = None) -> Doctor:
+        did = self._next_doctor_id
+        self._next_doctor_id += 1
+        self.doctors[did] = Doctor(id=did, name=name or f"Dr_{did}")
+        return self.doctors[did]
+
+    def add_bed(self) -> Bed:
+        bid = self._next_bed_id
+        self._next_bed_id += 1
+        self.beds[bid] = Bed(id=bid)
+        return self.beds[bid]
 
     # ---------- Patients & events ----------
 

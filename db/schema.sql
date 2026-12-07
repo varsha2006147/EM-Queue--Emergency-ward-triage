@@ -8,6 +8,8 @@ CREATE TABLE IF NOT EXISTS patients (
     arrived_at          INT          NOT NULL,
     status              VARCHAR(20)  NOT NULL,
     treatment_remaining INT          NOT NULL,
+    assigned_at         INT          NULL,      -- wait ends here (doctor + bed assigned)
+    discharged_at       INT          NULL,
     CONSTRAINT chk_severity CHECK (severity BETWEEN 1 AND 5),
     INDEX idx_patients_status (status)
 );
@@ -35,7 +37,8 @@ CREATE TABLE IF NOT EXISTS events (
     INDEX idx_events_patient (patient_id)
 );
 
--- Single-row table holding simulator clock and wait-time metrics.
+-- Single-row table holding the simulator clock. The wait-time columns are kept for
+-- compatibility; metrics are now derived from patients.assigned_at - arrived_at.
 CREATE TABLE IF NOT EXISTS sim_state (
     id                 TINYINT PRIMARY KEY,
     current_time_min   INT    NOT NULL,

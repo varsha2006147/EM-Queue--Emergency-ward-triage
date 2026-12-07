@@ -1,91 +1,42 @@
-import type { Patient, Doctor, Bed, SystemEvent, ResourcesResponse } from '../types';
+import type { Comparison, ESI, Patient, WardState } from '../types';
 
-const API_BASE = import.meta.env.VITE_API_BASE || 'http://localhost:8000';
+const API_BASE = (import.meta.env.VITE_API_BASE || 'http://localhost:8000').replace(/\/$/, '');
 
-async function request<T>(endpoint: string, options: RequestInit = {}): Promise<T> {
-  const url = `${API_BASE}${endpoint}`;
-  const response = await fetch(url, {
-    headers: {
-      'Content-Type': 'application/json',
-      ...options.headers,
-    },
-    ...options,
-  });
-
-  if (!response.ok) {
-    const errorText = await response.text();
-    throw new Error(`API Request failed (${response.status}): ${errorText}`);
+async function request<T>(endpoint: string, init: { method?: string; body?: unknown } = {}): Promise<T> {
+  let res: Response;
+  try {
+    res = await fetch(`${API_BASE}${endpoint}`, {
+      method: init.method ?? 'GET',
+      headers: init.body !== undefined ? { 'Content-Type': 'application/json' } : undefined,
+      body: init.body !== undefined ? JSON.stringify(init.body) : undefined,
+    });
+  } catch {
+    throw new Error(`Can't reach the EM-Queue API at ${API_BASE}. Start it with: uvicorn src.api:app --reload`);
   }
-
-  return response.json();
+  if (res.status === 204) return undefined as T;
+  const data = await res.json().catch(() => null);
+  if (!res.ok) {
+    const d = data?.detail;
+    throw new Error(typeof d === 'string' ? d : Array.isArray(d) ? d[0]?.msg ?? 'Invalid request' : `Request failed (${res.status})`);
+  }
+  return data as T;
 }
 
 export const api = {
-  // Patient endpoints
-  admitPatient: (data: { name: string; severity?: number; triage_ui?: number; est_mins?: number }) =>
-    request<{ status: string; patient: Patient }>('/api/patient', {
-      method: 'POST',
-      body: JSON.stringify(data),
-    }),
-
-  getPatients: () => request<Patient[]>('/api/patients'),
-
-  deletePatient: (id: number | string) =>
-    request<{ status: string; id: number | string }>(`/patients/${id}`, {
-      method: 'DELETE',
-    }),
-
-  quickAdmitLevel1: (name?: string) =>
-    request<{ status: string; patient: Patient }>('/patients/quick', {
-      method: 'POST',
-      body: JSON.stringify({ name }),
-    }),
-
-  // Queue endpoint
-  getQueue: () => request<Patient[]>('/api/queue'),
-
-  // Resources endpoint
-  getResources: () => request<ResourcesResponse & { doctors: Doctor[]; beds: Bed[]; patients?: Patient[] }>('/api/resources'),
-
-  // Assignment & Discharge
+  state: () => request<WardState>('/api/state'),
+  admit: (body: { name?: string; esi: ESI; est_mins?: number }) => request<Patient>('/api/patients', { method: 'POST', body }),
+  discharge: (id: number) => request<Patient>(`/api/patients/${id}/discharge`, { method: 'POST' }),
+  tick: (minutes = 1) => request<{ ok: boolean; time: number }>('/api/tick', { method: 'POST', body: { minutes } }),
   assignNext: () => request<{ assigned: boolean }>('/api/assign_next', { method: 'POST' }),
-
-  dischargePatient: (id: number | string) =>
-    request<{ status: string; id: number | string }>(`/discharge/${id}`, {
-      method: 'POST',
-    }),
-
-  // Simulation controls
-  tick: (minutes: number = 1) =>
-    request<{ ok: boolean }>('/api/tick', {
-      method: 'POST',
-      body: JSON.stringify({ minutes }),
-    }),
-
-  seed: (n: number = 5) =>
-    request<{ seeded: number }>(`/api/seed?n=${n}`, {
-      method: 'POST',
-    }),
-
-  reset: () =>
-    request<{ status: string; message: string }>('/api/reset', {
-      method: 'POST',
-    }),
-
-  getEvents: () => request<SystemEvent[]>('/api/events'),
-
-  // Add resources
-  addDoctor: (name: string, specialty: string = 'General') =>
-    request<{ status: string; doctor: Doctor }>('/api/resources/doctor', {
-      method: 'POST',
-      body: JSON.stringify({ name, specialty }),
-    }),
-
-  addBed: (type: string = 'Standard') =>
-    request<{ status: string; bed: Bed }>('/api/resources/bed', {
-      method: 'POST',
-      body: JSON.stringify({ type }),
-    }),
+  seed: (n = 5) => request<{ seeded: number }>(`/api/seed?n=${n}`, { method: 'POST' }),
+  reset: (body?: { doctors: number; beds: number; policy: 'priority' | 'fifo'; seed_patients: number }) =>
+    request<{ status: string }>('/api/reset', { method: 'POST', body: body ?? {} }),
+  addDoctor: (name?: string) => request<{ id: number }>('/api/doctors', { method: 'POST', body: { name } }),
+  removeDoctor: (id: number) => request<void>(`/api/doctors/${id}`, { method: 'DELETE' }),
+  addBed: () => request<{ id: number }>('/api/beds', { method: 'POST' }),
+  removeBed: (id: number) => request<void>(`/api/beds/${id}`, { method: 'DELETE' }),
+  compare: (body: { duration_minutes: number; arrivals_per_hour: number; doctors: number; beds: number; seed: number }) =>
+    request<Comparison>('/api/compare', { method: 'POST', body }),
 };
 
 export default api;

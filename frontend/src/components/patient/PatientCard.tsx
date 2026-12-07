@@ -1,22 +1,24 @@
-import type { Patient } from '../../types';
+import type { QueueEntry } from '../../types';
+import { minutes } from '../../lib/format';
 import ESIBadge from './ESIBadge';
 
-interface PatientCardProps {
-  patient: Patient;
-}
-
-export default function PatientCard({ patient }: PatientCardProps) {
+/** A waiting patient in the queue board. */
+export default function PatientCard({ entry, maxPriority }: { entry: QueueEntry; maxPriority: number }) {
+  const share = maxPriority > 0 ? Math.max(4, (entry.priority / maxPriority) * 100) : 0;
   return (
-    <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4 transition-all hover:shadow-sm">
-      <div className="flex items-center justify-between">
-        <h3 className="font-semibold text-slate-900 dark:text-slate-100">{patient.name}</h3>
-        <ESIBadge severity={patient.severity} />
+    <article className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3 space-y-2">
+      <div className="flex items-center justify-between gap-2">
+        <span className="text-xs font-mono text-slate-500 tabular-nums">#{entry.rank} in line</span>
+        <ESIBadge esi={entry.esi} />
       </div>
-      <div className="mt-3 text-xs text-slate-500 space-y-1 tabular-nums">
-        <p>ID: #{patient.id}</p>
-        <p>Status: {patient.status}</p>
-        <p>Treatment Remaining: {patient.treatment_remaining} mins</p>
+      <p className="font-medium text-sm truncate" title={entry.name}>{entry.name}</p>
+      <div className="flex justify-between text-xs text-slate-500 dark:text-slate-400 tabular-nums">
+        <span>Waiting {minutes(entry.waited)}</span>
+        <span>Priority {entry.priority}</span>
       </div>
-    </div>
+      <div className="h-1 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden" aria-hidden="true">
+        <div className="h-full bg-slate-400 dark:bg-slate-500" style={{ width: `${share}%` }} />
+      </div>
+    </article>
   );
 }
